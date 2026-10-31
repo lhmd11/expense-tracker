@@ -1,4 +1,9 @@
+# Python virtual environment
 .venv/
+
+# Python cache
 __pycache__/
-*.py[cod]
-.env
+*.pyc
+
+# Personal expense data
+expenses.json
