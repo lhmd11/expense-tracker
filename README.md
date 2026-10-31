@@ -53,3 +53,5 @@ python -m venv .venv
 ### 5. Run the application
 
 python -m expense_tracker.main
+
+This project is my first step toward becoming a software developer.
