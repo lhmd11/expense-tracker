@@ -16,7 +16,8 @@ def main():
 
         choice = input("Choose an option: ").strip()
         if choice == "1":
-            expense = record_expense()
+            next_id = max( (expense["id"] for expense in expenses), default=0) + 1
+            expense = record_expense(next_id)
 
             if expense is not None:
                 expenses.append(expense)

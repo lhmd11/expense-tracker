@@ -3,7 +3,7 @@ from unittest.mock import patch
 from io import StringIO
 from contextlib import redirect_stdout
 
-from expense_tracker.main import (
+from expense_tracker.expenses import (
     calculate_tax,
     calculate_total,
     calculate_total_with_tax,
@@ -14,6 +14,7 @@ class TestTaxCalculations(unittest.TestCase):
     def test_calculate_tax(self):
         result = calculate_tax(100)
         self.assertEqual(result, 10.0)
+        
 
     def test_calculate_total_with_tax(self):
         result = calculate_total_with_tax(100)
@@ -74,16 +75,17 @@ class TestRecordExpense(unittest.TestCase):
 
     @patch("builtins.input", side_effect=["Lunch", "Food", "100"])
     def test_record_expense(self, mock_input):
-        result = record_expense()
+        result = record_expense(1)
 
         self.assertEqual(result["description"], self.expected_description)
         self.assertEqual(result["category"], self.expected_category)
         self.assertEqual(result["amount"], self.expected_amount)
+        self.assertEqual(result["id"], 1)
 
     @patch("builtins.input", side_effect=["", "Lunch", "Food", "100"])
     def test_record_expense_with_empty_description(self, mock_input):
        
-        result = record_expense()
+        result = record_expense(1)
         self.assertEqual(mock_input.call_count, 4)
         self.assertEqual(result["description"], self.expected_description)
         self.assertEqual(result["category"], self.expected_category)
@@ -94,7 +96,7 @@ class TestRecordExpense(unittest.TestCase):
         side_effect=["Lunch", "Food", "abc", "0", "100"]
     )
     def test_record_expense_with_invalid_amount(self, mock_input):
-        result = record_expense()
+        result = record_expense(1)
         
         self.assertEqual(result["amount"], self.expected_amount)
         self.assertEqual(mock_input.call_count, 5)
@@ -104,7 +106,7 @@ class TestRecordExpense(unittest.TestCase):
         side_effect=["Lunch", "Food", "-50", "100"]
     )
     def test_record_expense_with_negative_amount(self, mock_input):
-        result = record_expense()
+        result = record_expense(1)
         self.assertEqual(result["amount"], self.expected_amount)  
         self.assertEqual(mock_input.call_count, 4)  
     #Arrange
@@ -114,7 +116,7 @@ class TestRecordExpense(unittest.TestCase):
     )
     def test_record_expense_with_empty_category(self, mock_input):
         #Act
-        result = record_expense()
+        result = record_expense(1)
         #Assert
         self.assertEqual(result["description"], self.expected_description)
         self.assertEqual(result["category"], self.expected_category)

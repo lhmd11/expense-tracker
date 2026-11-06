@@ -22,7 +22,7 @@ def calculate_total(expenses):
     return total
 
 
-def record_expense():
+def record_expense(expense_id):
     while True:
         description = input("What did you spend money on? ").strip().title()
 
@@ -63,6 +63,7 @@ def record_expense():
     print(f"Total with tax: {total:.2f}")
 
     expense = {
+        "id": expense_id,
         "description": description,
         "amount": amount,
         "category": category,
