@@ -7,3 +7,6 @@ __pycache__/
 
 # Personal expense data
 expenses.json
+
+# Local VS Code configuration
+expense_tracker/.vscode/
