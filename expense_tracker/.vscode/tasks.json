@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run Expense Tracker",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["-m", "expense_tracker.main"],
+      "options": {
+        "cwd": "${workspaceFolder}/.."
+      },
+      "problemMatcher": []
+    }
+  ]
+}
