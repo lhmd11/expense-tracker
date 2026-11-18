@@ -10,3 +10,8 @@ expenses.json
 
 # Local VS Code configuration
 expense_tracker/.vscode/
+
+# Local practice and manual test files
+/list_practice.py
+/loop_practice.py
+/test_storage_manual.py
