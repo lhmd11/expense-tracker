@@ -1,4 +1,5 @@
 from expense_tracker import storage
+from expense_tracker.api_services import get_expense_service
 from fastapi.testclient import TestClient
 from expense_tracker.api import app
 
@@ -111,6 +112,13 @@ def test_get_nonexistent_expense(tmp_path, monkeypatch):
     assert response.status_code == 404
     # 5. Assert the error message
     assert response.json() == {"detail": "Expense not found"}
+
+def test_get_expense_service_returns_none_when_missing(tmp_path, monkeypatch):
+    test_file = tmp_path / "test_expenses.json"
+    monkeypatch.setattr(storage, "EXPENSES_FILE", test_file)
+    storage.save_expenses([])
+
+    assert get_expense_service(999) is None
 
 def test_update_expense(tmp_path, monkeypatch):
     # 1. Create a temporary JSON path using tmp_path
