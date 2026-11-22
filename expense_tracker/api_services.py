@@ -1,44 +1,31 @@
-
-from expense_tracker.storage import load_expenses, save_expenses
+from expense_tracker import storage
 
 def create_expense_service(expense_data):
-    # 1. Load existing expenses
-    expenses = load_expenses()
-
-    # 2. Generate the next ID
-    next_id = max((expense["id"] for expense in expenses), default=0) + 1
-
-    # 3. Create the new expense dictionary
-    new_expense = {
-        "id": next_id,
-        "description": expense_data.description,
-        "category": expense_data.category,
-        "amount": expense_data.amount
-    }
-
-    # 4. Append it to the list
-    expenses.append(new_expense)
-
-    # 5. Save the list
-    save_expenses(expenses)
-
-    # 6. Return the new expense
-    return new_expense
+    return storage.create_expense(expense_data)
 
 def get_all_expenses_service():
-    expenses = load_expenses()
-    return expenses
+    return storage.get_all_expenses()
 
 def get_expense_service(expense_id):
-    # 1. Load expenses
-    expenses = load_expenses()
-    # 2. Search for the matching ID
-    for expense in expenses:
-        if expense["id"] == expense_id:
-        # 3. Return the matching expense
-            return expense
-        # 4. Handle the case where it doesn't exist
-    return None
+    return storage.get_expense(expense_id)
+
+def update_expense_service(expense_id, expense_data):
+    return storage.update_expense(expense_id, expense_data)
+
+def patch_expense_service(expense_id, expense_update):
+    update_data = expense_update.model_dump(exclude_unset=True)
+
+    return storage.patch_expense(expense_id, update_data)
+
+def delete_expense_service(expense_id):
+    deleted = storage.delete_expense(expense_id)
+
+    if not deleted:
+        return None
+
+    return {"message": "Expense deleted successfully"}
+
+'''
 def update_expense_service(expense_id, expense_data):
     # 1. Load expenses
     expenses = load_expenses()
@@ -83,4 +70,4 @@ def delete_expense_service(expense_id):
             # 5. Return a success message
             return {"message": "Expense deleted successfully"}
     # 6. If not found, return None
-    return None
+    return None'''

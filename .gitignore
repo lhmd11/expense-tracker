@@ -15,3 +15,5 @@ expense_tracker/.vscode/
 /list_practice.py
 /loop_practice.py
 /test_storage_manual.py
+# SQLite databases
+*.db
