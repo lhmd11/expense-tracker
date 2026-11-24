@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import sqlite3
 from pathlib import Path
 
@@ -8,88 +9,91 @@ def get_connection():
     connection.row_factory = sqlite3.Row
     return connection
 
-def initialize_database():
+@contextmanager
+def get_connection_context():
     connection = get_connection()
+    try:
+        yield connection
+        connection.commit()
+    except Exception :
+        # Roll back the transaction if an error occurs
+        connection.rollback()
+        raise
+    
+    finally:
+        
+        connection.close()
 
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS expenses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            description TEXT NOT NULL,
-            category TEXT NOT NULL,
-            amount REAL NOT NULL
-        )
-    """)
 
-    connection.commit()
-    connection.close()
+
+def initialize_database():
+    with get_connection_context() as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS expenses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                description TEXT NOT NULL,
+                category TEXT NOT NULL,
+                amount REAL NOT NULL
+            )
+        """)
 
 def create_expense(expense_data):
-    connection = get_connection()
+    with get_connection_context() as connection:
 
-    cursor = connection.execute("""
-        INSERT INTO expenses (description, category, amount)
-        VALUES (?, ?, ?)
-    """, (
-        expense_data.description,
-        expense_data.category,
-        expense_data.amount
-    ))
+        cursor = connection.execute("""
+            INSERT INTO expenses (description, category, amount)
+            VALUES (?, ?, ?)
+        """, (
+            expense_data.description,
+            expense_data.category,
+            expense_data.amount
+        ))
 
-    connection.commit()
 
-    expense_id = cursor.lastrowid
+        expense_id = cursor.lastrowid
 
-    connection.close()
+        return {
+            "id": expense_id,
+            "description": expense_data.description,
+            "category": expense_data.category,
+            "amount": expense_data.amount
+        }
 
-    return {
-        "id": expense_id,
-        "description": expense_data.description,
-        "category": expense_data.category,
-        "amount": expense_data.amount
-    }
 def get_all_expenses():
-    connection = get_connection()
+    with get_connection_context() as connection:
+        rows = connection.execute(
+            "SELECT * FROM expenses"
+        ).fetchall()
 
-    rows = connection.execute(
-        "SELECT * FROM expenses"
-    ).fetchall()
+        return [dict(row) for row in rows]
 
-    connection.close()
-
-    return [dict(row) for row in rows]
 def get_expense(expense_id):
-    connection = get_connection()
-
-    row = connection.execute(
-        "SELECT * FROM expenses WHERE id = ?",
-        (expense_id,)
-    ).fetchone()
-
-    connection.close()
-
-    if row is None:
-        return None
-    return dict(row)
+    with get_connection_context() as connection:
+        row = connection.execute(
+            "SELECT * FROM expenses WHERE id = ?",
+            (expense_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        return dict(row)
 
 def update_expense(expense_id, expense_data):
-    connection = get_connection()
+    with get_connection_context() as connection:
 
-    cursor = connection.execute("""
-        UPDATE expenses
-        SET description = ?, category = ?, amount = ?
-        WHERE id = ?
-    """, (
-        expense_data.description,
-        expense_data.category,
-        expense_data.amount,
-        expense_id
-    ))
+        cursor = connection.execute("""
+            UPDATE expenses
+            SET description = ?, category = ?, amount = ?
+            WHERE id = ?
+        """, (
+            expense_data.description,
+            expense_data.category,
+            expense_data.amount,
+            expense_id
+        ))
 
-    connection.commit()
+      
 
-    updated = cursor.rowcount > 0
-
-    connection.close()
+        updated = cursor.rowcount > 0
 
     if not updated:
         return None
@@ -100,25 +104,23 @@ def patch_expense(expense_id, update_data):
     if not update_data:
         return get_expense(expense_id)
 
-    connection = get_connection()
+    with get_connection_context() as connection:
 
-    fields = ", ".join(
-        f"{key} = ?" for key in update_data
-    )
+        fields = ", ".join(
+            f"{key} = ?" for key in update_data
+        )
 
-    values = list(update_data.values())
-    values.append(expense_id)
+        values = list(update_data.values())
+        values.append(expense_id)
 
-    cursor = connection.execute(
-        f"UPDATE expenses SET {fields} WHERE id = ?",
-        values
-    )
+        cursor = connection.execute(
+            f"UPDATE expenses SET {fields} WHERE id = ?",
+            values
+        )
 
-    connection.commit()
+  
 
-    updated = cursor.rowcount > 0
-
-    connection.close()
+        updated = cursor.rowcount > 0
 
     if not updated:
         return None
@@ -126,18 +128,15 @@ def patch_expense(expense_id, update_data):
     return get_expense(expense_id)
 
 def delete_expense(expense_id):
-    connection = get_connection()
+    with get_connection_context() as connection:
 
-    cursor = connection.execute(
-        "DELETE FROM expenses WHERE id = ?",
-        (expense_id,)
-    )
+        cursor = connection.execute(
+            "DELETE FROM expenses WHERE id = ?",
+            (expense_id,)
+        )
 
-    connection.commit()
 
-    deleted = cursor.rowcount > 0
-
-    connection.close()
+        deleted = cursor.rowcount > 0
 
     return deleted
 '''
@@ -152,3 +151,11 @@ def load_expenses():
             return json.load(file)
     except FileNotFoundError:
         return []'''
+
+def test_connection_manager():
+    with get_connection_context() as connection:
+        result = connection.execute(
+            "SELECT 1"
+        ).fetchone()
+
+        return result[0]

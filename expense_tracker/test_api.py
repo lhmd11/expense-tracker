@@ -252,3 +252,17 @@ def test_get_all_expenses_when_empty():
 
     assert response.status_code == 200
     assert response.json() == []
+
+def test_transaction_rollback():
+    with pytest.raises(Exception):
+        with storage.get_connection_context() as connection:
+            connection.execute("""
+                INSERT INTO expenses (description, category, amount)
+                VALUES (?, ?, ?)
+            """, ("Rollback Test", "Testing", 10))
+
+            raise Exception("Simulated database failure")
+
+    expenses = storage.get_all_expenses()
+
+    assert expenses == []
