@@ -31,9 +31,9 @@ def initialize_database():
         connection.execute("""
             CREATE TABLE IF NOT EXISTS expenses (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                description TEXT NOT NULL,
-                category TEXT NOT NULL,
-                amount REAL NOT NULL
+                description TEXT NOT NULL CHECK (length(trim(description)) > 0),
+                category TEXT NOT NULL CHECK (length(trim(category)) > 0),
+                amount REAL NOT NULL CHECK (amount > 0)
             )
         """)
 

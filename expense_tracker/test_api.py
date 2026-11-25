@@ -1,3 +1,5 @@
+import sqlite3
+
 import pytest
 from expense_tracker import storage
 from expense_tracker.api_services import get_expense_service
@@ -266,3 +268,52 @@ def test_transaction_rollback():
     expenses = storage.get_all_expenses()
 
     assert expenses == []
+
+def test_database_rejects_negative_amount():
+    with pytest.raises(sqlite3.IntegrityError):
+        with storage.get_connection_context() as connection:
+            connection.execute("""
+                INSERT INTO expenses (description, category, amount)
+                VALUES (?, ?, ?)
+            """, ("Negative Amount Test", "Testing", -50))
+    assert storage.get_all_expenses() == []
+
+def test_database_rejects_zero_amount():
+    with pytest.raises(sqlite3.IntegrityError):
+        with storage.get_connection_context() as connection:
+            connection.execute("""
+                INSERT INTO expenses (description, category, amount)
+                VALUES (?, ?, ?)
+            """, ("Invalid Expense", "Testing", 0))
+
+    assert storage.get_all_expenses() == []
+
+def test_database_rejects_null_amount():
+    with pytest.raises(sqlite3.IntegrityError):
+        with storage.get_connection_context() as connection:
+            connection.execute("""
+                INSERT INTO expenses (description, category, amount)
+                VALUES (?, ?, ?)
+            """, ("Invalid Expense", "Testing", None))
+
+    assert storage.get_all_expenses() == []
+
+def test_database_rejects_whitespace_description():
+    with pytest.raises(sqlite3.IntegrityError):
+        with storage.get_connection_context() as connection:
+            connection.execute("""
+                INSERT INTO expenses (description, category, amount)
+                VALUES (?, ?, ?)
+            """, ("   ", "Testing", 10))
+
+    assert storage.get_all_expenses() == []
+
+def test_database_rejects_whitespace_category():
+    with pytest.raises(sqlite3.IntegrityError):
+        with storage.get_connection_context() as connection:
+            connection.execute("""
+                INSERT INTO expenses (description, category, amount)
+                VALUES (?, ?, ?)
+            """, ("Test Expense", "   ", 10))
+
+    assert storage.get_all_expenses() == []
