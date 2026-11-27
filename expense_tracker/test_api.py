@@ -317,3 +317,16 @@ def test_database_rejects_whitespace_category():
             """, ("Test Expense", "   ", 10))
 
     assert storage.get_all_expenses() == []
+
+def test_category_index_is_created():
+    with storage.get_connection_context() as connection:
+        indexes = connection.execute(
+            "PRAGMA index_list('expenses')"
+        ).fetchall()
+
+        index_names = [index["name"] for index in indexes]
+
+        assert "idx_expenses_category" in index_names
+        plan = connection.execute("EXPLAIN QUERY PLAN SELECT * FROM expenses WHERE category = ?", ("Food",)).fetchall()
+
+        assert "SEARCH expenses USING INDEX idx_expenses_category" in plan[0]["detail"]
