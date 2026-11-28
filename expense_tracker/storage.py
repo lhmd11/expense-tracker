@@ -36,10 +36,7 @@ def initialize_database():
                 amount REAL NOT NULL CHECK (amount > 0)
             )
         """)
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_expenses_category
-            ON expenses(category)
-        """)
+       
 
 def create_expense(expense_data):
     with get_connection_context() as connection:
