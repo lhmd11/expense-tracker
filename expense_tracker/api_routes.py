@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException,Query
 from expense_tracker.api_schemas import ExpenseCreate, ExpenseUpdate
 from expense_tracker.api_services import (
     create_expense_service,
@@ -30,8 +30,14 @@ def health():
 
 # 6. Define get_expense() and return the JSON message
 @router.get("/expenses")
-def get_all_expenses():
-    return get_all_expenses_service()
+def get_all_expenses(
+    limit: int = Query(default=10, ge=1, le=100),
+    offset: int = Query(default=0, ge=0)
+):
+    return get_all_expenses_service(
+        limit=limit,
+        offset=offset
+    )
 
 @router.get("/expenses/{expense_id}")
 def get_expense(expense_id: int):

@@ -59,11 +59,15 @@ def create_expense(expense_data):
             "category": expense_data.category,
             "amount": expense_data.amount
         }
-
-def get_all_expenses():
+def get_all_expenses(limit=10, offset=0):
     with get_connection_context() as connection:
         rows = connection.execute(
-            "SELECT * FROM expenses"
+            """
+            SELECT * FROM expenses
+            ORDER BY id
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset)
         ).fetchall()
 
         return [dict(row) for row in rows]

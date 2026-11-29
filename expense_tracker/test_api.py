@@ -82,6 +82,23 @@ def test_get_all_expenses():
     assert data[0]["description"] == "Coffee"
     assert data[1]["description"] == "Book"
 
+    # Test pagination
+    response = client.get("/expenses?limit=1&offset=0")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert len(data) == 1
+    assert data[0]["description"] == "Coffee"
+
+    response = client.get("/expenses?limit=1&offset=1")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert len(data) == 1
+    assert data[0]["description"] == "Book"
+
 def test_get_single_expense():
     sample_expenses = [
         {
@@ -329,3 +346,15 @@ def test_no_unnecessary_indexes_are_created():
     assert "idx_expenses_category" not in index_names
     assert "idx_expenses_category_amount" not in index_names
     assert "idx_expenses_amount_category" not in index_names
+
+def test_invalid_pagination_parameters():
+    invalid_urls = [
+        "/expenses?limit=0",
+        "/expenses?limit=-1",
+        "/expenses?limit=101",
+        "/expenses?offset=-1"
+    ]
+
+    for url in invalid_urls:
+        response = client.get(url)
+        assert response.status_code == 422
