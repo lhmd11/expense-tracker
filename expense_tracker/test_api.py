@@ -1,7 +1,7 @@
 import sqlite3
 
 import pytest
-from expense_tracker import storage
+from expense_tracker import expenses, storage
 from expense_tracker.api_services import get_expense_service
 from fastapi.testclient import TestClient
 from expense_tracker.api import app
@@ -46,12 +46,13 @@ def test_create_expense():
 
     saved_expenses = storage.get_all_expenses()
 
-    assert saved_expenses == [{
+    assert saved_expenses["items"] == [{
         "id": 1,
         "description": "Lunch",
         "category": "Food",
         "amount": 25.5
     }]
+    assert saved_expenses["total"] == 1
 
 def test_get_all_expenses():
     sample_expenses = [
@@ -78,9 +79,14 @@ def test_get_all_expenses():
 
     data = response.json()
 
-    assert len(data) == 2
-    assert data[0]["description"] == "Coffee"
-    assert data[1]["description"] == "Book"
+    assert len(data["items"]) == 2
+    assert data["items"][0]["description"] == "Coffee"
+    assert data["items"][1]["description"] == "Book"
+
+    assert data["total"] == 2
+    assert data["limit"] == 10
+    assert data["offset"] == 0
+    assert data["has_next"] is False
 
     # Test pagination
     response = client.get("/expenses?limit=1&offset=0")
@@ -88,16 +94,27 @@ def test_get_all_expenses():
     assert response.status_code == 200
     data = response.json()
 
-    assert len(data) == 1
-    assert data[0]["description"] == "Coffee"
+    assert len(data["items"]) == 1
+    assert data["items"][0]["description"] == "Coffee"
+    assert data["total"] == 2
+    assert data["limit"] == 1
+    assert data["offset"] == 0
+    assert data["has_next"] is True
 
+    data = response.json()
+
+    
     response = client.get("/expenses?limit=1&offset=1")
 
     assert response.status_code == 200
     data = response.json()
 
-    assert len(data) == 1
-    assert data[0]["description"] == "Book"
+    assert len(data["items"]) == 1
+    assert data["items"][0]["description"] == "Book"
+    assert data["total"] == 2
+    assert data["limit"] == 1
+    assert data["offset"] == 1
+    assert data["has_next"] is False
 
 def test_get_single_expense():
     sample_expenses = [
@@ -270,7 +287,11 @@ def test_get_all_expenses_when_empty():
     response = client.get("/expenses")
 
     assert response.status_code == 200
-    assert response.json() == []
+    data = response.json()
+
+    assert data["items"] == []
+    assert data["total"] == 0
+    assert data["has_next"] is False
 
 def test_transaction_rollback():
     with pytest.raises(Exception):
@@ -284,7 +305,8 @@ def test_transaction_rollback():
 
     expenses = storage.get_all_expenses()
 
-    assert expenses == []
+    assert expenses["items"] == []
+    assert expenses["total"] == 0
 
 def test_database_rejects_negative_amount():
     with pytest.raises(sqlite3.IntegrityError):
@@ -293,7 +315,10 @@ def test_database_rejects_negative_amount():
                 INSERT INTO expenses (description, category, amount)
                 VALUES (?, ?, ?)
             """, ("Negative Amount Test", "Testing", -50))
-    assert storage.get_all_expenses() == []
+    expenses = storage.get_all_expenses()
+
+    assert expenses["items"] == []
+    assert expenses["total"] == 0
 
 def test_database_rejects_zero_amount():
     with pytest.raises(sqlite3.IntegrityError):
@@ -303,7 +328,9 @@ def test_database_rejects_zero_amount():
                 VALUES (?, ?, ?)
             """, ("Invalid Expense", "Testing", 0))
 
-    assert storage.get_all_expenses() == []
+    expenses = storage.get_all_expenses()
+    assert expenses["items"] == []
+    assert expenses["total"] == 0
 
 def test_database_rejects_null_amount():
     with pytest.raises(sqlite3.IntegrityError):
@@ -313,7 +340,10 @@ def test_database_rejects_null_amount():
                 VALUES (?, ?, ?)
             """, ("Invalid Expense", "Testing", None))
 
-    assert storage.get_all_expenses() == []
+    expenses = storage.get_all_expenses()
+
+    assert expenses["items"] == []
+    assert expenses["total"] == 0
 
 def test_database_rejects_whitespace_description():
     with pytest.raises(sqlite3.IntegrityError):
@@ -323,7 +353,10 @@ def test_database_rejects_whitespace_description():
                 VALUES (?, ?, ?)
             """, ("   ", "Testing", 10))
 
-    assert storage.get_all_expenses() == []
+    expenses = storage.get_all_expenses()
+
+    assert expenses["items"] == []
+    assert expenses["total"] == 0
 
 def test_database_rejects_whitespace_category():
     with pytest.raises(sqlite3.IntegrityError):
@@ -333,7 +366,9 @@ def test_database_rejects_whitespace_category():
                 VALUES (?, ?, ?)
             """, ("Test Expense", "   ", 10))
 
-    assert storage.get_all_expenses() == []
+    expenses = storage.get_all_expenses()
+    assert expenses["items"] == []
+    assert expenses["total"] == 0
 
 def test_no_unnecessary_indexes_are_created():
     with storage.get_connection_context() as connection:

@@ -4,7 +4,17 @@ def create_expense_service(expense_data):
     return storage.create_expense(expense_data)
 
 def get_all_expenses_service(limit=10, offset=0):
-    return storage.get_all_expenses(limit=limit, offset=offset)
+    result = storage.get_all_expenses(limit=limit, offset=offset)
+
+    has_next = offset + len(result["items"]) < result["total"]
+
+    return {
+        "items": result["items"],
+        "total": result["total"],
+        "limit": limit,
+        "offset": offset,
+        "has_next": has_next
+    }
 
 def get_expense_service(expense_id):
     return storage.get_expense(expense_id)

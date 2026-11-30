@@ -61,6 +61,10 @@ def create_expense(expense_data):
         }
 def get_all_expenses(limit=10, offset=0):
     with get_connection_context() as connection:
+        total = connection.execute(
+            "SELECT COUNT(*) FROM expenses"
+        ).fetchone()[0]
+
         rows = connection.execute(
             """
             SELECT * FROM expenses
@@ -70,8 +74,11 @@ def get_all_expenses(limit=10, offset=0):
             (limit, offset)
         ).fetchall()
 
-        return [dict(row) for row in rows]
-
+        return {
+            "items": [dict(row) for row in rows],
+            "total": total
+        }
+        
 def get_expense(expense_id):
     with get_connection_context() as connection:
         row = connection.execute(
