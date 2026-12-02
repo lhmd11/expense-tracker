@@ -46,4 +46,19 @@ class ExpenseUpdate(BaseModel):
             raise ValueError("Amount cannot be null.")
 
         return value
-    
+class ExpenseResponse(BaseModel):
+    id: int
+    description: str
+    category: str
+    amount: float
+
+
+class ExpenseListResponse(BaseModel):
+    items: list[ExpenseResponse]
+    total: int
+    limit: int
+    offset: int
+    has_next: bool
+
+class DeleteResponse(BaseModel):
+    message: str
