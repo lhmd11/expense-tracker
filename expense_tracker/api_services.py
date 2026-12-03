@@ -1,4 +1,5 @@
 from expense_tracker import storage
+from expense_tracker.exceptions import ExpenseNotFoundError
 
 def create_expense_service(expense_data):
     return storage.create_expense(expense_data)
@@ -17,21 +18,36 @@ def get_all_expenses_service(limit=10, offset=0):
     }
 
 def get_expense_service(expense_id):
-    return storage.get_expense(expense_id)
+    expense = storage.get_expense(expense_id)
+
+    if expense is None:
+        raise ExpenseNotFoundError("Expense not found")
+
+    return expense
 
 def update_expense_service(expense_id, expense_data):
-    return storage.update_expense(expense_id, expense_data)
+    updated = storage.update_expense(expense_id, expense_data)
+
+    if updated is None:
+        raise ExpenseNotFoundError("Expense not found")
+
+    return updated
 
 def patch_expense_service(expense_id, expense_update):
     update_data = expense_update.model_dump(exclude_unset=True)
 
-    return storage.patch_expense(expense_id, update_data)
+    updated = storage.patch_expense(expense_id, update_data)
+
+    if updated is None:
+        raise ExpenseNotFoundError("Expense not found")
+
+    return updated
 
 def delete_expense_service(expense_id):
     deleted = storage.delete_expense(expense_id)
 
     if not deleted:
-        return None
+        raise ExpenseNotFoundError("Expense not found")
 
     return {"message": "Expense deleted successfully"}
 

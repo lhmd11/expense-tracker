@@ -1,5 +1,6 @@
 import sqlite3
-
+import pytest
+from expense_tracker.exceptions import ExpenseNotFoundError
 import pytest
 from expense_tracker import expenses, storage
 from expense_tracker.api_services import get_expense_service
@@ -157,8 +158,9 @@ def test_get_nonexistent_expense():
     }
 
 
-def test_get_expense_service_returns_none_when_missing():
-    assert get_expense_service(999) is None
+def test_get_expense_service_raises_error_when_missing():
+    with pytest.raises(ExpenseNotFoundError, match="Expense not found"):
+        get_expense_service(999)
 
 def test_update_expense():
     sample_expense = type(
