@@ -17,3 +17,7 @@ expense_tracker/.vscode/
 /test_storage_manual.py
 # SQLite databases
 *.db
+# Environment variables and secrets
+.env
+.env.*
+!.env.example

@@ -1,8 +1,7 @@
 from contextlib import contextmanager
 import sqlite3
-from pathlib import Path
+from expense_tracker.config import DATABASE_FILE
 
-DATABASE_FILE = Path(__file__).resolve().parent.parent / "expenses.db"
 
 def get_connection():
     connection = sqlite3.connect(DATABASE_FILE)
