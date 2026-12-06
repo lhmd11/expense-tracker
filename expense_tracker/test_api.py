@@ -1,3 +1,4 @@
+import logging
 import sqlite3
 import pytest
 from expense_tracker.exceptions import ExpenseNotFoundError
@@ -6,8 +7,121 @@ from expense_tracker import expenses, storage
 from expense_tracker.api_services import get_expense_service
 from fastapi.testclient import TestClient
 from expense_tracker.api import app
+from unittest.mock import patch
+from expense_tracker import api_services
+from expense_tracker.api_schemas import ExpenseCreate, ExpenseUpdate
 
 client = TestClient(app)
+
+def test_expense_update_strips_whitespace():
+    expense = ExpenseUpdate(
+        description="  Lunch  ",
+        category="  Food  "
+    )
+
+    assert expense.description == "Lunch"
+    assert expense.category == "Food"
+
+def test_expense_update_rejects_null_description():
+    with pytest.raises(ValueError, match="This field cannot be null"):
+        ExpenseUpdate(description=None)
+
+
+def test_expense_update_rejects_whitespace_category():
+    with pytest.raises(ValueError, match="This field cannot be empty"):
+        ExpenseUpdate(category="   ")
+
+
+def test_expense_update_rejects_null_category():
+    with pytest.raises(ValueError, match="This field cannot be null"):
+        ExpenseUpdate(category=None)
+
+
+def test_expense_update_rejects_null_amount():
+    with pytest.raises(ValueError, match="Amount cannot be null"):
+        ExpenseUpdate(amount=None)
+
+def test_expense_create_rejects_whitespace_description():
+    with pytest.raises(ValueError, match="Description cannot be empty"):
+        ExpenseCreate(
+            description="   ",
+            category="Food",
+            amount=100
+        )
+
+
+def test_expense_create_rejects_whitespace_category():
+    with pytest.raises(ValueError, match="Category cannot be empty"):
+        ExpenseCreate(
+            description="Lunch",
+            category="   ",
+            amount=100
+        )
+
+def test_create_expense_service_calls_storage():
+    expense_data = ExpenseCreate(
+        description="Lunch",
+        category="Food",
+        amount=100
+    )
+
+    expected_result = {
+        "id": 1,
+        "description": "Lunch",
+        "category": "Food",
+        "amount": 100
+    }
+
+    with patch(
+        "expense_tracker.api_services.storage.create_expense",
+        return_value=expected_result
+    ) as mock_create:
+
+        result = api_services.create_expense_service(expense_data)
+
+    mock_create.assert_called_once_with(expense_data)
+    assert result == expected_result
+
+def test_create_expense_service_propagates_storage_error():
+    expense_data = ExpenseCreate(
+        description="Lunch",
+        category="Food",
+        amount=100
+    )
+
+    with patch(
+        "expense_tracker.api_services.storage.create_expense",
+        side_effect=RuntimeError("Database unavailable")
+    ) as mock_create:
+
+        with pytest.raises(RuntimeError, match="Database unavailable"):
+            api_services.create_expense_service(expense_data)
+
+    mock_create.assert_called_once_with(expense_data)
+
+def test_create_expense_logs_database_failure(caplog):
+    from expense_tracker import storage
+    import logging
+
+    expense_data = ExpenseCreate(
+        description="Lunch",
+        category="Food",
+        amount=100
+    )
+    caplog.set_level(logging.ERROR)
+    with patch(
+        "expense_tracker.storage.get_connection_context",
+        side_effect=RuntimeError("Database unavailable")
+    ):
+        with pytest.raises(RuntimeError):
+            storage.create_expense(expense_data)
+
+    assert "Failed to create expense" in caplog.text
+    assert "Database unavailable" in caplog.text
+    assert "Failed to create expense" in [
+        record.message for record in caplog.records
+    ]
+    assert caplog.records[-1].levelno == logging.ERROR
 
 @pytest.fixture(autouse=True)
 def use_test_database(tmp_path, monkeypatch):
@@ -395,3 +509,22 @@ def test_invalid_pagination_parameters():
     for url in invalid_urls:
         response = client.get(url)
         assert response.status_code == 422
+def test_app_lifespan_initializes_database():
+    with patch(
+        "expense_tracker.api.initialize_database"
+    ) as mock_initialize:
+        with TestClient(app):
+            mock_initialize.assert_called_once()
+
+def test_patch_expense_with_empty_data_returns_existing_expense():
+    expense = storage.create_expense(
+        ExpenseCreate(
+            description="Lunch",
+            category="Food",
+            amount=100
+        )
+    )
+
+    result = storage.patch_expense(expense["id"], {})
+
+    assert result == expense

@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 from contextlib import contextmanager
 import sqlite3
 from expense_tracker.config import DATABASE_FILE
@@ -38,26 +41,35 @@ def initialize_database():
        
 
 def create_expense(expense_data):
-    with get_connection_context() as connection:
-
-        cursor = connection.execute("""
-            INSERT INTO expenses (description, category, amount)
-            VALUES (?, ?, ?)
-        """, (
-            expense_data.description,
-            expense_data.category,
-            expense_data.amount
-        ))
-
+    try:
+        with get_connection_context() as connection:
+            cursor = connection.execute("""
+                INSERT INTO expenses (description, category, amount)
+                VALUES (?, ?, ?)
+            """, (
+                expense_data.description,
+                expense_data.category,
+                expense_data.amount
+            ))
 
         expense_id = cursor.lastrowid
 
-        return {
+        result = {
             "id": expense_id,
             "description": expense_data.description,
             "category": expense_data.category,
             "amount": expense_data.amount
         }
+    except Exception:
+        logger.exception("Failed to create expense")
+        raise
+    logger.info(
+        "Expense created successfully. ID: %s",
+        expense_id
+    )
+
+    return result
+
 def get_all_expenses(limit=10, offset=0):
     with get_connection_context() as connection:
         total = connection.execute(
@@ -148,6 +160,7 @@ def delete_expense(expense_id):
 
 
         deleted = cursor.rowcount > 0
+    logger.info("Expense deleted successfully. ID: %s", expense_id)
 
     return deleted
 '''
@@ -162,11 +175,3 @@ def load_expenses():
             return json.load(file)
     except FileNotFoundError:
         return []'''
-
-def test_connection_manager():
-    with get_connection_context() as connection:
-        result = connection.execute(
-            "SELECT 1"
-        ).fetchone()
-
-        return result[0]

@@ -21,3 +21,5 @@ expense_tracker/.vscode/
 .env
 .env.*
 !.env.example
+# Test coverage
+.coverage
