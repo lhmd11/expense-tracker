@@ -528,3 +528,44 @@ def test_patch_expense_with_empty_data_returns_existing_expense():
     result = storage.patch_expense(expense["id"], {})
 
     assert result == expense
+
+def test_delete_nonexistent_expense_logs_warning(caplog):
+    import logging
+
+    caplog.set_level(logging.WARNING)
+
+    result = storage.delete_expense(9999)
+
+    assert result is False
+    assert "Expense not found for deletion" in caplog.text
+    assert caplog.records[-1].levelno == logging.WARNING
+
+import json
+import logging
+
+from expense_tracker.logging_config import JsonFormatter
+
+
+def test_json_formatter_includes_structured_fields():
+    formatter = JsonFormatter()
+
+    record = logging.LogRecord(
+        name="expense_tracker.storage",
+        level=logging.WARNING,
+        pathname="storage.py",
+        lineno=10,
+        msg="Expense not found for deletion",
+        args=(),
+        exc_info=None,
+    )
+
+    record.event = "expense_delete"
+    record.outcome = "not_found"
+    record.expense_id = 9999
+
+    result = json.loads(formatter.format(record))
+
+    assert result["level"] == "WARNING"
+    assert result["event"] == "expense_delete"
+    assert result["outcome"] == "not_found"
+    assert result["expense_id"] == 9999

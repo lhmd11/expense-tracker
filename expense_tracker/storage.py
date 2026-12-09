@@ -160,9 +160,29 @@ def delete_expense(expense_id):
 
 
         deleted = cursor.rowcount > 0
-    logger.info("Expense deleted successfully. ID: %s", expense_id)
+
+    if deleted:
+        logger.info(
+              "Expense deleted successfully",
+             extra={
+                    "event": "expense_delete",
+                    "outcome": "success",
+                    "expense_id": expense_id
+                }
+        )
+    else:
+        logger.warning(
+            "Expense not found for deletion",
+            extra={
+                     "event": "expense_delete",
+                     "outcome": "not_found",
+                    "expense_id": expense_id
+                    }
+        )
 
     return deleted
+
+  
 '''
 def save_expenses(expenses):
     with open(EXPENSES_FILE, "w") as file:

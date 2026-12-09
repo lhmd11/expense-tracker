@@ -1,9 +1,7 @@
-import logging
+from expense_tracker.logging_config import configure_logging
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
-)
+configure_logging()
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
