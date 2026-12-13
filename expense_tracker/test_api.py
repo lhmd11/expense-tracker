@@ -13,6 +13,12 @@ from expense_tracker.api_schemas import ExpenseCreate, ExpenseUpdate
 
 client = TestClient(app)
 
+def test_health_endpoint():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+
 def test_expense_update_strips_whitespace():
     expense = ExpenseUpdate(
         description="  Lunch  ",
@@ -108,7 +114,9 @@ def test_create_expense_logs_database_failure(caplog):
         category="Food",
         amount=100
     )
+
     caplog.set_level(logging.ERROR)
+
     with patch(
         "expense_tracker.storage.get_connection_context",
         side_effect=RuntimeError("Database unavailable")
@@ -116,29 +124,14 @@ def test_create_expense_logs_database_failure(caplog):
         with pytest.raises(RuntimeError):
             storage.create_expense(expense_data)
 
-    assert "Failed to create expense" in caplog.text
-    assert "Database unavailable" in caplog.text
-    assert "Failed to create expense" in [
-        record.message for record in caplog.records
-    ]
-    assert caplog.records[-1].levelno == logging.ERROR
+    record = caplog.records[-1]
 
-@pytest.fixture(autouse=True)
-def use_test_database(tmp_path, monkeypatch):
-    test_database = tmp_path / "test_expenses.db"
-
-    monkeypatch.setattr(
-        storage,
-        "DATABASE_FILE",
-        test_database
-    )
-
-    storage.initialize_database()
-
-def test_health_endpoint():
-    response = client.get("/health")
-    assert response.status_code == 200
-    assert response.json() == {"status": "healthy"}
+    assert "Failed to create expense" in record.message
+    assert "Database unavailable" not in caplog.text
+    assert record.levelno == logging.ERROR
+    assert record.event == "expense_create"
+    assert record.outcome == "error"
+    assert record.exc_info is None
 
 def test_create_expense():
     response = client.post(
@@ -569,3 +562,29 @@ def test_json_formatter_includes_structured_fields():
     assert result["event"] == "expense_delete"
     assert result["outcome"] == "not_found"
     assert result["expense_id"] == 9999
+
+def test_create_expense_logs_exception(caplog):
+    caplog.set_level(logging.ERROR)
+
+    expense_data = ExpenseCreate(
+        description="Test expense",
+        category="Testing",
+        amount=10
+    )
+
+    with patch(
+        "expense_tracker.storage.get_connection_context",
+        side_effect=sqlite3.OperationalError(
+            "Database failed: password=Secret123"
+        )
+    ):
+        with pytest.raises(sqlite3.OperationalError):
+            storage.create_expense(expense_data)
+
+    record = caplog.records[-1]
+
+    assert record.levelno == logging.ERROR
+    assert record.event == "expense_create"
+    assert record.outcome == "error"
+    assert record.exc_info is None
+    assert "Secret123" not in caplog.text

@@ -61,11 +61,22 @@ def create_expense(expense_data):
             "amount": expense_data.amount
         }
     except Exception:
-        logger.exception("Failed to create expense")
+        logger.error(
+            "Failed to create expense",
+            extra={
+                "event": "expense_create",
+                "outcome": "error"
+            }
+        )
         raise
+
     logger.info(
-        "Expense created successfully. ID: %s",
-        expense_id
+        "Expense created successfully",
+        extra={
+            "event": "expense_create",
+            "outcome": "success",
+            "expense_id": expense_id
+        }
     )
 
     return result
