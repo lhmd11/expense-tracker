@@ -16,3 +16,10 @@ DATABASE_FILE = (
     if _database_file.is_absolute()
     else PROJECT_ROOT / _database_file
 )
+if DATABASE_FILE.is_dir():
+    raise ValueError("DATABASE_FILE must point to a file, not a directory")
+
+if not DATABASE_FILE.parent.exists():
+    raise ValueError(
+        f"Database directory does not exist: {DATABASE_FILE.parent}"
+    )
