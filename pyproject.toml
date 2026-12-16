@@ -1,0 +1,19 @@
+
+[project]
+name = "expense-tracker"
+version = "0.1.0"
+description = "A modular expense tracker with a FastAPI REST API and SQLite storage"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.165.0",
+    "pydantic==2.14.3",
+    "python-dotenv==1.2.4",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "httpx==0.28.1",
+]
