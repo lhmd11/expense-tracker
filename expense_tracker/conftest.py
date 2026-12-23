@@ -11,5 +11,11 @@ def setup_test_database(tmp_path, monkeypatch):
         "DATABASE_FILE",
         test_database
     )
+    monkeypatch.setattr(
+    storage,
+    "DATABASE_URL",
+    None,
+    raising=False
+    )
 
     storage.initialize_database()

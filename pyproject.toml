@@ -6,6 +6,7 @@ description = "A modular expense tracker with a FastAPI REST API and SQLite stor
 requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.165.0",
+    "psycopg[binary]>=3.3.11",
     "pydantic==2.14.3",
     "python-dotenv==1.2.4",
     "uvicorn==0.54.0",
